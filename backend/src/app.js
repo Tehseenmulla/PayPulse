@@ -1,5 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const paymentRoutes = require('./modules/payments/payment.routes');
 
 // App ko server se alag rakha hai taaki Supertest bina port kholkar test kar sake.
 const app = express();
@@ -12,6 +13,15 @@ app.get('/health', (req, res) => {
     status: dbConnected ? 'ok' : 'degraded',
     db: dbConnected ? 'connected' : 'disconnected',
   });
+});
+
+app.use('/payments', paymentRoutes);
+
+// Ek jagah error handling: ApiError ka message dikhta hai, baaki sab "Internal server error"
+app.use((err, req, res, next) => {
+  const status = err.status || 500;
+  if (status === 500) console.error(err);
+  res.status(status).json({ error: status === 500 ? 'Internal server error' : err.message });
 });
 
 module.exports = app;
