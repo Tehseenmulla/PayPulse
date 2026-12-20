@@ -5,6 +5,9 @@ const mongoose = require('mongoose');
 async function connectTestDB() {
   const uri = process.env.MONGO_URI.replace('/paypulse?', '/paypulse_test?');
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
+  // Jitne models load hain, sabke collections aur indexes ready kar do.
+  // Transaction ke beech mein collection ya index banna nahi chahiye.
+  await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).init()));
 }
 
 // Har test se pehle saara data saaf (indexes bache rehte hain)
