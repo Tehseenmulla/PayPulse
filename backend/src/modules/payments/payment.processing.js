@@ -23,7 +23,7 @@ async function commitTransition({ paymentId, type, data, expectedVersion, status
 }
 
 // Gateway ki galti ko event mein badalta hai. Retry laayak ho to error dobara throw karta hai.
-async function recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttempts, version }) {
+async function recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttempts, version, sawTimeout }) {
   const info = { gateway: gateway.name, code: err.code, attempt };
 
   // Decline jaisi galti: retry se kuch nahi badlega, seedha FAILED
@@ -50,7 +50,8 @@ async function recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttem
     throw err;
   }
 
-  // Aakhri koshish bhi fail. Timeout par gateway ne paisa kaat liya ho sakta hai, isliye uncertain.
+  // Aakhri koshish bhi fail. Agar kisi bhi attempt mein timeout hua tha, to gateway ne paisa kaat liya ho
+  // sakta hai (chahe aakhri galti kuch aur thi), isliye uncertain.
   await commitTransition({
     paymentId,
     type: 'PaymentFailed',
@@ -58,7 +59,7 @@ async function recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttem
       ...info,
       reason: err.code,
       attemptsExhausted: true,
-      uncertain: err.code === 'GATEWAY_TIMEOUT',
+      uncertain: err.code === 'GATEWAY_TIMEOUT' || Boolean(sawTimeout),
     },
     expectedVersion: version,
     status: 'FAILED',
@@ -100,7 +101,15 @@ async function processPayment({ paymentId, attempt = 1, maxAttempts = 5, gateway
     });
   } catch (err) {
     if (!(err instanceof GatewayError)) throw err; // koi bug hai, state mat chhedo
-    return recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttempts, version });
+    return recordGatewayFailure({
+      paymentId,
+      err,
+      gateway,
+      attempt,
+      maxAttempts,
+      version,
+      sawTimeout: state.sawTimeout,
+    });
   }
 
   // Event, status aur ledger settlement ek saath: ya teeno hote hain ya kuch nahi

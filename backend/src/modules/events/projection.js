@@ -26,6 +26,8 @@ function rebuildPayment(events) {
     status: 'CREATED',
     retryCount: 0,
     failureReason: null,
+    // Kabhi gateway timeout hua? Timeout par gateway ne paisa kaat liya ho sakta hai, chahe baad mein kuch bhi hua ho.
+    sawTimeout: false,
     version: first.sequence,
   };
 
@@ -40,7 +42,10 @@ function rebuildPayment(events) {
     state.status = nextStatus;
     state.version = event.sequence;
 
-    if (event.type === 'PaymentRetryScheduled') state.retryCount += 1;
+    if (event.type === 'PaymentRetryScheduled') {
+      state.retryCount += 1;
+      if ((event.data || {}).code === 'GATEWAY_TIMEOUT') state.sawTimeout = true;
+    }
     if (event.type === 'PaymentFailed') state.failureReason = (event.data || {}).reason || null;
   }
 
