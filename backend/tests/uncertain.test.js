@@ -118,4 +118,4 @@ describe('processPayment: uncertain payments', () => {
     const last = await lastEvent(id);
     expect(last.data).toMatchObject({ reason: 'GATEWAY_DOWN', uncertain: false });
   });
-});xt
+});
