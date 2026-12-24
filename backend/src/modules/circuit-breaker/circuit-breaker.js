@@ -97,6 +97,14 @@ class CircuitBreaker {
       else this.recordIgnored(permit);
       throw err;
     }
+      // Router ke liye: kya abhi is gateway ko request bhej sakte hain? State badle bina dekhta hai.
+ 
+  }
+    // Router ke liye: kya abhi is gateway ko request bhej sakte hain? State badle bina dekhta hai.
+  isAvailable() {
+    if (this.state === CLOSED) return true;
+    if (this.state === OPEN) return this.now() - this.openedAt >= this.openDurationMs; // intezaar poora: test request ja sakti hai
+    return !this.probeInFlight; // HALF_OPEN
   }
 
   // State tab badalti hai jab agli request aaye, isliye OPEN ka intezaar poora hone par bhi OPEN dikhega.
