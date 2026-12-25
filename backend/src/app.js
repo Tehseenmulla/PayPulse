@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const paymentRoutes = require('./modules/payments/payment.routes');
+const routingRoutes = require('./modules/routing/routing.routes');
 
 // App ko server se alag rakha hai taaki Supertest bina port kholkar test kar sake.
 const app = express();
@@ -16,6 +17,7 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/payments', paymentRoutes);
+app.use('/admin/routing', routingRoutes); // abhi bina login ke: simulation, baad mein security
 
 // Ek jagah error handling: ApiError ka message dikhta hai, baaki sab "Internal server error"
 app.use((err, req, res, next) => {

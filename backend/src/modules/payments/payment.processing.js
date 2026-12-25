@@ -68,7 +68,13 @@ async function recordGatewayFailure({ paymentId, err, gateway, attempt, maxAttem
 }
 
 // Payment ki ek processing attempt. Dobara chalane par safe hai (idempotent).
-async function processPayment({ paymentId, attempt = 1, maxAttempts = 5, gateway = getGateway('A') }) {
+// gateway: ek gateway object, ya function (state) => gateway (router isi tarah gateway chunta hai)
+async function processPayment({
+  paymentId,
+  attempt = 1,
+  maxAttempts = 5,
+  gateway: gatewayOrSelector = getGateway('A'),
+}) {
   const state = rebuildPayment(await getEvents(paymentId));
   if (!state) throw new Error(`Payment ${paymentId} not found`);
 
@@ -77,14 +83,27 @@ async function processPayment({ paymentId, attempt = 1, maxAttempts = 5, gateway
     return { outcome: 'ALREADY_FINAL', status: state.status };
   }
 
+  // Router payment ki halat (timeoutGateway wagairah) dekhkar gateway chunta hai
+  const gateway = typeof gatewayOrSelector === 'function' ? gatewayOrSelector(state) : gatewayOrSelector;
+
   let version = state.version;
 
   // CREATED ya RETRYING se PROCESSING. Agar pichhli attempt beech mein crash hui (PROCESSING hi hai), to dobara event nahi.
   if (state.status !== 'PROCESSING') {
+    const startedData = { gateway: gateway.name, attempt };
+    // Router ka faisla event mein: kyun ye gateway chuna gaya (explainability aur autopsy ke liye)
+    if (gateway.decision) {
+      startedData.routing = {
+        mode: gateway.decision.mode,
+        explanation: gateway.decision.explanation,
+        scores: gateway.decision.scores,
+        skipped: gateway.decision.skipped,
+      };
+    }
     await commitTransition({
       paymentId,
       type: 'PaymentProcessingStarted',
-      data: { gateway: gateway.name, attempt },
+      data: startedData,
       expectedVersion: version,
       status: 'PROCESSING',
     });

@@ -26,8 +26,10 @@ function rebuildPayment(events) {
     status: 'CREATED',
     retryCount: 0,
     failureReason: null,
-    // Kabhi gateway timeout hua? Timeout par gateway ne paisa kaat liya ho sakta hai, chahe baad mein kuch bhi hua ho.
+    // Kabhi gateway timeout hua? Timeout par gateway ne paisa kaat liya ho sakta hai.
     sawTimeout: false,
+    // Aakhri timeout kis gateway par hua: retry usi par jaani chahiye, warna double charge ka khatra
+    timeoutGateway: null,
     version: first.sequence,
   };
 
@@ -44,7 +46,10 @@ function rebuildPayment(events) {
 
     if (event.type === 'PaymentRetryScheduled') {
       state.retryCount += 1;
-      if ((event.data || {}).code === 'GATEWAY_TIMEOUT') state.sawTimeout = true;
+      if ((event.data || {}).code === 'GATEWAY_TIMEOUT') {
+        state.sawTimeout = true;
+        state.timeoutGateway = (event.data || {}).gateway || null;
+      }
     }
     if (event.type === 'PaymentFailed') state.failureReason = (event.data || {}).reason || null;
   }
