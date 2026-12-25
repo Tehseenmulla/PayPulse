@@ -1,5 +1,6 @@
 const express = require('express');
 const { createPayment, getPayment, getPaymentEvents } = require('./payment.service');
+const { getAutopsy } = require('../autopsy/autopsy.service');
 const { ApiError } = require('../../common/errors');
 
 const router = express.Router();
@@ -37,6 +38,16 @@ router.get('/:id/events', async (req, res, next) => {
   try {
     const merchantId = requireMerchant(req);
     res.json(await getPaymentEvents({ merchantId, paymentId: req.params.id }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Payment ki rule-based autopsy: kya hua, kyun, paisa safe hai ya nahi, aur agla kadam
+router.get('/:id/autopsy', async (req, res, next) => {
+  try {
+    const merchantId = requireMerchant(req);
+    res.json(await getAutopsy({ merchantId, paymentId: req.params.id }));
   } catch (err) {
     next(err);
   }
