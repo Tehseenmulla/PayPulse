@@ -1,5 +1,6 @@
 const express = require('express');
 const { createPayment, getPayment, getPaymentEvents } = require('./payment.service');
+const { listPayments } = require('./payment.list');
 const { getAutopsy } = require('../autopsy/autopsy.service');
 const { ApiError } = require('../../common/errors');
 
@@ -20,6 +21,17 @@ router.post('/', async (req, res, next) => {
     const result = await createPayment({ merchantId, key, body: req.body });
     if (result.replayed) res.set('Idempotent-Replay', 'true');
     res.status(result.status).json(result.body);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Merchant ki latest payments. ?limit=N (1 se 100, default 20)
+router.get('/', async (req, res, next) => {
+  try {
+    const merchantId = requireMerchant(req);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+    res.json(await listPayments({ merchantId, limit }));
   } catch (err) {
     next(err);
   }

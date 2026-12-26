@@ -1,22 +1,23 @@
 const express = require('express');
 const { getRouter } = require('./registry');
 const { breakerSnapshots } = require('../circuit-breaker/registry');
-const { getGateway } = require('../gateways/registry');
+const { getGateway, listGateways } = require('../gateways/registry');
 const { ApiError } = require('../../common/errors');
 
 const routes = express.Router();
 
-// Router ke stats, breakers ki state aur pichhle 20 faisle
+// Router ke stats, gateways ka mode, breakers ki state aur pichhle 20 faisle
 routes.get('/', (req, res) => {
   const router = getRouter();
   res.json({
     gateways: router.stats(),
+    modes: Object.fromEntries(listGateways().map((g) => [g.name, g.getMode()])),
     breakers: breakerSnapshots(),
     decisions: router.getDecisions().slice(-20),
   });
 });
 
-// Failure Lab ka pehla hissa: kisi gateway ko DOWN, TIMEOUT, FAIL, SLOW ya NORMAL banao
+// Failure Lab: kisi gateway ko DOWN, TIMEOUT, FAIL, SLOW ya NORMAL banao
 routes.post('/gateways/:name/mode', (req, res, next) => {
   try {
     let gateway;
