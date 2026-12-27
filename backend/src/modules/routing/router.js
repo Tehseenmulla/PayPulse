@@ -8,8 +8,8 @@ function createRouter({
   breakers, // { A: breaker, B: breaker }
   epsilon = 0.1, // itni fraction payments doosre gateway par aazmaane ke liye
   windowSize = 50, // pichhle itne nateeje yaad rakho
-  minSamples = 5, // isse kam nateeje ho to prior score
-  priorScore = 0.9,
+  minSamples = 5, // itne nateejon ke baad sirf dekhe hue nateejon par bharosa
+  priorScore = 0.9, // naye gateway ka shuruaati score
   maxLatencyMs = 1000, // isse dheema gateway speed mein poore number khota hai
   successWeight = 0.8,
   latencyWeight = 0.2,
@@ -27,13 +27,22 @@ function createRouter({
     if (w.length > windowSize) w.shift();
   }
 
-  function score(name) {
-    const w = windows[name];
-    if (w.length < minSamples) return priorScore;
+  // Dekhe hue nateejon se score: success rate aur speed
+  function observedScore(w) {
     const successRate = w.filter((o) => o.success).length / w.length;
     const avgLatency = w.reduce((sum, o) => sum + o.latencyMs, 0) / w.length;
     const latencyScore = 1 - Math.min(avgLatency / maxLatencyMs, 1);
-    return round(successWeight * successRate + latencyWeight * latencyScore);
+    return successWeight * successRate + latencyWeight * latencyScore;
+  }
+
+  function score(name) {
+    const w = windows[name];
+    if (w.length === 0) return priorScore;
+    const observed = observedScore(w);
+    if (w.length >= minSamples) return round(observed);
+    // Kam nateeje: prior aur dekhe hue score ka mel. Jitne zyada nateeje, utna zyada bharosa unpar.
+    const trust = w.length / minSamples;
+    return round(priorScore * (1 - trust) + observed * trust);
   }
 
   function scores() {
