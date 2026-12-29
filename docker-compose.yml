@@ -4,7 +4,7 @@ services:
     container_name: paypulse-mongo
     command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
     ports:
-      -   "27018:27017"
+      - "27018:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -21,6 +21,26 @@ services:
       - "6379:6379"
     volumes:
       - redis-data:/data
+
+  backend:
+    build: ./backend
+    container_name: paypulse-backend
+    ports:
+      - "5001:5001"
+    environment:
+      PORT: 5001
+      NODE_ENV: production
+      # "mongo" aur "redis" compose ke service names hain. Container ke andar
+      # localhost ka matlab container khud hota hai, isliye localhost nahi.
+      # directConnection=true: driver seedha is host se baat kare (replica set
+      # member ka address localhost:27017 hai, jo container se nahi milta).
+      MONGO_URI: mongodb://mongo:27017/paypulse?directConnection=true
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
 volumes:
   mongo-data:
