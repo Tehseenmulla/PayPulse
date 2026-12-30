@@ -32,8 +32,7 @@ services:
       NODE_ENV: production
       # "mongo" aur "redis" compose ke service names hain. Container ke andar
       # localhost ka matlab container khud hota hai, isliye localhost nahi.
-      # directConnection=true: driver seedha is host se baat kare (replica set
-      # member ka address localhost:27017 hai, jo container se nahi milta).
+      # directConnection=true: driver seedha is host se baat kare.
       MONGO_URI: mongodb://mongo:27017/paypulse?directConnection=true
       REDIS_URL: redis://redis:6379
     depends_on:
@@ -41,6 +40,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: paypulse-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
 volumes:
   mongo-data:
