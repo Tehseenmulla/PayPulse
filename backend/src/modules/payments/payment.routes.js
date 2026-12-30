@@ -1,3 +1,4 @@
+const { replayPayment } = require('./payment.replay');
 const express = require('express');
 const { createPayment, getPayment, getPaymentEvents } = require('./payment.service');
 const { listPayments } = require('./payment.list');
@@ -41,6 +42,15 @@ router.get('/:id', async (req, res, next) => {
   try {
     const merchantId = requireMerchant(req);
     res.json(await getPayment({ merchantId, paymentId: req.params.id }));
+  } catch (err) {
+    next(err);
+  }
+});
+// FAILED payment ko dobara chalao (sirf jab paisa safe ho). Abhi simple header, admin auth baad mein.
+router.post('/:id/replay', async (req, res, next) => {
+  try {
+    const merchantId = requireMerchant(req);
+    res.status(202).json(await replayPayment({ merchantId, paymentId: req.params.id }));
   } catch (err) {
     next(err);
   }

@@ -145,4 +145,4 @@ async function processPayment({
   return { outcome: 'SUCCESS', gatewayRef: result.gatewayRef };
 }
 
-module.exports = { processPayment };
+module.exports = { processPayment, commitTransition };

@@ -6,6 +6,7 @@ const EVENT_TO_STATUS = {
   PaymentRetryScheduled: 'RETRYING',
   PaymentSucceeded: 'SUCCESS',
   PaymentFailed: 'FAILED',
+  PaymentReplayed: 'RETRYING', // NAYA: FAILED se nikalne ka ek hi audited raasta
 };
 
 // Events ko ek ek karke chalake payment ki current state banata hai.
@@ -30,6 +31,7 @@ function rebuildPayment(events) {
     sawTimeout: false,
     // Aakhri timeout kis gateway par hua: retry usi par jaani chahiye, warna double charge ka khatra
     timeoutGateway: null,
+    replayCount: 0, // NAYA: is payment ko kitni baar DLQ se dobara chalaya gaya
     version: first.sequence,
   };
 
@@ -40,7 +42,16 @@ function rebuildPayment(events) {
     const nextStatus = EVENT_TO_STATUS[event.type];
     if (!nextStatus) throw new Error(`Unknown event type: ${event.type}`);
 
-    assertTransition(state.status, nextStatus);
+    // NAYA: FAILED terminal hai, state machine ka rule badla nahi.
+    // Sirf PaymentReplayed event hi FAILED se bahar nikal sakta hai, aur sirf FAILED se.
+    if (event.type === 'PaymentReplayed') {
+      if (state.status !== 'FAILED') {
+        throw new Error(`PaymentReplayed is only valid after FAILED, not ${state.status}`);
+      }
+    } else {
+      assertTransition(state.status, nextStatus);
+    }
+
     state.status = nextStatus;
     state.version = event.sequence;
 
@@ -52,6 +63,12 @@ function rebuildPayment(events) {
       }
     }
     if (event.type === 'PaymentFailed') state.failureReason = (event.data || {}).reason || null;
+
+    // NAYA: replay ke baad purani failure ki wajah saaf, aur replay ginti badhao
+    if (event.type === 'PaymentReplayed') {
+      state.replayCount += 1;
+      state.failureReason = null;
+    }
   }
 
   return state;

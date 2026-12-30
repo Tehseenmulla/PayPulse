@@ -130,6 +130,13 @@ function buildAutopsy({ events, state, ledgerPosted, gatewayRecords = [] }) {
   if (state.status === 'SUCCESS' && !ledgerPosted) {
     add('SUCCESS_WITHOUT_LEDGER', 'The payment is SUCCESS but the ledger has no settlement.');
   }
+  // NAYA: replay hua ho to saaf likho, taaki kahani bhramak na lage
+  if (state.replayCount > 0) {
+    add(
+      'REPLAYED_FROM_FAILED',
+      `The payment failed, then was replayed ${plural(state.replayCount, 'time', 'times')} once the gateway recovered.`
+    );
+  }
 
   // 4. Agla kadam
   let recommendedAction;
@@ -157,9 +164,11 @@ function buildAutopsy({ events, state, ledgerPosted, gatewayRecords = [] }) {
   if (category === 'SUCCEEDED') {
     const done = events.find((e) => e.type === 'PaymentSucceeded');
     const d = dataOf(done);
-    summary =
-      `Payment succeeded on attempt ${d.attempt} via gateway ${d.gateway}` +
-      (state.retryCount ? ` after ${plural(state.retryCount, 'retry', 'retries')}.` : '.');
+    // NAYA: replay ke baad attempt number dobara 1 se shuru hota hai, isliye alag line
+    summary = state.replayCount
+      ? `Payment succeeded via gateway ${d.gateway} after being replayed ${plural(state.replayCount, 'time', 'times')} following an earlier failure.`
+      : `Payment succeeded on attempt ${d.attempt} via gateway ${d.gateway}` +
+        (state.retryCount ? ` after ${plural(state.retryCount, 'retry', 'retries')}.` : '.');
   } else if (category === 'IN_PROGRESS') {
     summary = causeText;
   } else {

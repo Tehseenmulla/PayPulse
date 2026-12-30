@@ -5,7 +5,7 @@ const { publishPending } = require('./outbox.service');
 function publishToQueue(queue) {
   return async (message) => {
     if (message.type === 'PROCESS_PAYMENT') {
-      return enqueuePayment(queue, message.payload.paymentId);
+            return enqueuePayment(queue, message.payload.paymentId, { replay: message.payload.replay || 0 });
     }
     throw new Error(`Unknown outbox message type: ${message.type}`);
   };

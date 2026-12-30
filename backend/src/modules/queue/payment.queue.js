@@ -25,12 +25,12 @@ function createPaymentQueue({
 }
 
 // Ek payment ka ek hi job: same jobId dobara add karne par naya job nahi banta
-function enqueuePayment(queue, paymentId) {
-  return queue.add(
-    'process-payment',
-    { paymentId: String(paymentId) },
-    { jobId: `payment-${paymentId}` }
-  );
+// Ek payment ka ek hi job. Replay ke liye naya jobId, kyunki purana failed job Redis mein
+// pada ho sakta hai aur BullMQ same jobId dobara add karne par chupchaap kuch nahi karta.
+function enqueuePayment(queue, paymentId, { replay = 0 } = {}) {
+  const jobId = replay > 0 ? `payment-${paymentId}-replay-${replay}` : `payment-${paymentId}`;
+  const data = { paymentId: String(paymentId), ...(replay > 0 && { replay }) };
+  return queue.add('process-payment', data, { jobId });
 }
 
 module.exports = { createPaymentQueue, enqueuePayment };

@@ -6,6 +6,7 @@ const EVENT_TYPES = [
   'PaymentRetryScheduled',
   'PaymentSucceeded',
   'PaymentFailed',
+  'PaymentReplayed',
 ];
 
 const paymentEventSchema = new mongoose.Schema(

@@ -2,9 +2,22 @@ const { Worker, Queue } = require('bullmq');
 const { processPayment } = require('../payments/payment.processing');
 const { PAYMENT_QUEUE, DLQ_QUEUE, DEFAULT_PREFIX } = require('./queue.config');
 
+// Purani dead entry hatao, taaki DLQ mein hamesha latest haal dikhe.
+// Yahan ki galti kabhi payment ko nahi rokegi, isliye sirf log.
+async function clearDlqEntry(dlq, paymentId) {
+  try {
+    const old = await dlq.getJob(`dead-${paymentId}`);
+    if (old) await old.remove();
+  } catch (e) {
+    console.error('Failed to clear DLQ entry:', e.message);
+  }
+}
+
 // Saari koshishein fail hone par job ki ek copy DLQ mein, taaki insaan dekh sake
 async function moveToDlq(dlq, paymentId, err, attempts) {
   try {
+    // Replay ke baad dobara fail hua to purani entry hatao, warna same jobId ki wajah se naya add chupchaap ruk jata
+    await clearDlqEntry(dlq, paymentId);
     await dlq.add(
       'dead-payment',
       {
@@ -40,12 +53,15 @@ function createPaymentWorker({
       const maxAttempts = job.opts.attempts || 1;
 
       try {
-        return await processPayment({
+        const result = await processPayment({
           paymentId,
           attempt,
           maxAttempts,
           gateway: gatewayFor ? gatewayFor(job) : undefined,
         });
+        // Replay kamyab hua to purani dead entry ab jhooti hai, hata do
+        if (job.data.replay && result.outcome === 'SUCCESS') await clearDlqEntry(dlq, paymentId);
+        return result;
       } catch (err) {
         if (attempt >= maxAttempts) await moveToDlq(dlq, paymentId, err, attempt);
         throw err; // job fail maana jaaye, taaki BullMQ retry ya final fail sambhale
