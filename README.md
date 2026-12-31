@@ -32,8 +32,7 @@ Requires Docker.
 ```bash
 docker compose up -d --build
 ```
-
-Open http://localhost:8080 for the dashboard. The backend API is on http://localhost:5001.
+After the containers start, open `http://localhost:8080` in your browser for the dashboard. The backend API listens on `http://localhost:5001`. These addresses only work on your own machine while the stack is running; they are not public links.
 
 ```bash
 curl -X POST http://localhost:5001/payments \
@@ -62,9 +61,9 @@ cd backend && npm test
 
 ## Screenshots
 
-| Failure Lab: all circuits open | Payment autopsy |
-|---|---|
-| ![Failure Lab](docs/images/failure-lab.png) | ![Autopsy](docs/images/autopsy.png) |
+Failure Lab with all three gateways failing: every circuit breaker is open, and the autopsy panel shows the payment failed after 5 attempts with the customer not charged.
+
+![Failure Lab and payment autopsy](docs/images/failure-lab.png)
 
 ## Known limitations
 
