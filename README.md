@@ -68,7 +68,7 @@ Failure Lab with all three gateways failing: every circuit breaker is open, and 
 ## Known limitations
 
 - The admin routes (`/admin/routing`) and the `X-Merchant-Id` header have no real authentication yet.
-- <<< verify >>> Router statistics live in memory and reset when the backend restarts.
+- Router statistics live in memory and reset when the backend restarts.
 - Reconciliation, anomaly detection and metrics dashboards are not built yet.
 
 ## Stack
